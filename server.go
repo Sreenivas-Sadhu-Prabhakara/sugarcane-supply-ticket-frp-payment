@@ -397,7 +397,7 @@ func (s *Server) change(w http.ResponseWriter, preview bool, fn func(*cane.Regis
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"preview": true, "changes": cane.Changes(before, after)})
+	writeJSON(w, http.StatusOK, map[string]any{"preview": true, "changes": cane.Changes(before, after, s.now().Format(time.DateOnly))})
 }
 
 func copyRegister(reg *cane.Register) (*cane.Register, error) {

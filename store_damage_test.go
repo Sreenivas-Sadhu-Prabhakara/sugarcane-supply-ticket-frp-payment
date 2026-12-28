@@ -16,6 +16,9 @@ func TestEmptyOrDamagedDataFileIsRefused(t *testing.T) {
 		"empty":     "",
 		"cut off":   `{"format":"sugarcane-frp-register-v1","entries":[{"seq":1,`,
 		"foreign":   `{"format":"something-else","entries":[]}`,
+		"{}":        `{}`, // review: opened as an empty register
+		"null":      `null`,
+		"no format": `{"entries":[]}`,
 		"reordered": `{"format":"sugarcane-frp-register-v1","entries":[{"seq":2,"kind":"void","target":1}]}`,
 	} {
 		path := filepath.Join(t.TempDir(), "register.json")

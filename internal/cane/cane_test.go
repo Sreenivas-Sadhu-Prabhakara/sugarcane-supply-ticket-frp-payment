@@ -348,7 +348,7 @@ func TestChangesNameRepricedTickets(t *testing.T) {
 	after := New()
 	_ = json.Unmarshal(raw, after)
 	must(after.SetTerms(terms(1025), now))
-	ch := Changes(before, after)
+	ch := Changes(before, after, "2026-12-28")
 	if len(ch) != 2 || ch[0].Before != 3150414 || ch[0].After != 3084250 {
 		t.Errorf("%+v", ch)
 	}
@@ -390,5 +390,65 @@ func TestCSVDraftAndFormulaSafe(t *testing.T) {
 	out := buf.String()
 	if !strings.HasPrefix(out, "DRAFT") || !strings.Contains(out, "'=HYPERLINK") || !strings.Contains(out, "16,218.69") {
 		t.Errorf("csv:\n%s", out)
+	}
+}
+
+// Review: a law change moves every due date and interest figure but no cane
+// price; its preview used to say it changed nothing.
+func TestLawChangePreviewNamesMovedTickets(t *testing.T) {
+	before := workedExample(t)
+	raw, _ := json.Marshal(before)
+	after := New()
+	_ = json.Unmarshal(raw, after)
+	must(after.SetLaw(Law{PaymentDays: 7, InterestBp: 1800}, "test", now))
+	ch := Changes(before, after, "2026-12-28")
+	if len(ch) != 2 {
+		t.Fatalf("a law change must name the tickets whose due date and interest move: %+v", ch)
+	}
+	// T-101: due 16 Nov becomes 9 Nov; interest ₹122.70 at 15% becomes (20,000×11 + 11,504.14×26) × 18% ÷ 365 = ₹255.998, so ₹256.00.
+	if c := ch[0]; c.DueBefore != "2026-11-16" || c.DueAfter != "2026-11-09" || c.InterestBefore != 12270 || c.InterestAfter != 25600 || c.Before != c.After {
+		t.Errorf("%+v", c)
+	}
+}
+
+// Review: a payment typed without the grower code lands in a look-alike
+// account. The overdue list and the CSV must say so beside the ticket, or a
+// paid ticket reads as overdue with interest.
+func TestLookAlikeIsNamedOnOverdueAndInCSV(t *testing.T) {
+	r := New()
+	must(r.SetTerms(terms(1025), now))
+	must(r.AddDelivery(delivery("T-1", "2026-11-02", 10100, 100), 0, "", now)) // code G-12
+	p := pay("2026-11-10", 36500)
+	p.GrowerCode = ""
+	must(r.AddPayment(p, 0, "", now))
+	rows := r.Overdue("2026-12-28")
+	if len(rows) != 1 || len(rows[0].LookAlikes) != 1 || rows[0].LookAlikes[0].GrowerCode != "" {
+		t.Fatalf("overdue row must name the look-alike account: %+v", rows)
+	}
+	var buf bytes.Buffer
+	if err := WriteStatementCSV(&buf, must(r.Statement(key, "2026-12-28"))); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), "Look-alike account kept separate: Ram Singh at "+mill) {
+		t.Errorf("csv must carry the look-alike warning:\n%s", buf.String())
+	}
+}
+
+// Review: values the date and weight arithmetic relies on are checked when a
+// file is opened, not only when typed.
+func TestCheckRefusesDamagedFields(t *testing.T) {
+	for name, damage := range map[string]func(r *Register){
+		"short date":    func(r *Register) { r.Entries[1].Delivery.Date = "2026-11-0" },
+		"tare > gross":  func(r *Register) { r.Entries[1].Delivery.TareKg = 99999 },
+		"no tare":       func(r *Register) { r.Entries[1].Delivery.TareKg = 0 },
+		"payment date":  func(r *Register) { r.Entries[3].Payment.Date = "" },
+		"zero payment":  func(r *Register) { r.Entries[3].Payment.Amount = 0 },
+		"unknown 'for'": func(r *Register) { r.Entries[3].Payment.For = "bonus" },
+	} {
+		r := workedExample(t)
+		damage(r)
+		if r.Check() == nil {
+			t.Errorf("%s: a damaged entry passed the check", name)
+		}
 	}
 }

@@ -125,6 +125,14 @@ type AccountRef struct {
 	GrowerCode string `json:"growerCode,omitempty"`
 }
 
+// Label is "grower (code) at mill".
+func (a AccountRef) Label() string {
+	if a.GrowerCode != "" {
+		return a.Grower + " (" + a.GrowerCode + ") at " + a.Mill
+	}
+	return a.Grower + " at " + a.Mill
+}
+
 func accountOf(e Entry) AccountRef {
 	if e.Delivery != nil {
 		d := e.Delivery
@@ -467,16 +475,21 @@ func (r *Register) Statement(key, asOf string) (Statement, error) {
 	}
 	sort.Strings(st.Spellings)
 	st.LookAlikes = r.LookAlikes(key)
+	// In the warnings, not only on screen, so the CSV and the overdue list carry them too.
+	for _, a := range st.LookAlikes {
+		st.Warnings = append(st.Warnings, fmt.Sprintf("Look-alike account kept separate: %s. Its deliveries and payments are not counted here; if it is the same grower, correct its entries so they match.", a.Label()))
+	}
 	return st, nil
 }
 
 // OverdueRow is one ticket unpaid past its due date, or one whose price is
 // unknown and so cannot be judged.
 type OverdueRow struct {
-	Account  AccountRef `json:"account"`
-	Ticket   TicketLine `json:"ticket"`
-	Draft    bool       `json:"draft"`
-	Unjudged bool       `json:"unjudged"`
+	Account    AccountRef   `json:"account"`
+	Ticket     TicketLine   `json:"ticket"`
+	Draft      bool         `json:"draft"`
+	Unjudged   bool         `json:"unjudged"`
+	LookAlikes []AccountRef `json:"lookAlikes"` // a payment typed under one of these is not set against this ticket
 }
 
 // Overdue lists every overdue ticket across all accounts, worst first, and
@@ -492,9 +505,9 @@ func (r *Register) Overdue(asOf string) []OverdueRow {
 		for _, t := range st.Tickets {
 			switch {
 			case t.Status == StatusOverdue:
-				out = append(out, OverdueRow{Account: a, Ticket: t, Draft: st.Draft})
+				out = append(out, OverdueRow{Account: a, Ticket: t, Draft: st.Draft, LookAlikes: st.LookAlikes})
 			case t.Status == StatusPriceUnknown && asOf > t.DueBy:
-				out = append(out, OverdueRow{Account: a, Ticket: t, Draft: st.Draft, Unjudged: true})
+				out = append(out, OverdueRow{Account: a, Ticket: t, Draft: st.Draft, Unjudged: true, LookAlikes: st.LookAlikes})
 			}
 		}
 	}
@@ -507,41 +520,45 @@ func (r *Register) Overdue(asOf string) []OverdueRow {
 	return out
 }
 
-// Change is one ticket whose amount a price or terms change would move.
+// Change is one ticket whose amount, due date or interest a price, terms or
+// law change would move.
 type Change struct {
-	Seq    int    `json:"seq"`
-	Ticket string `json:"ticket"`
-	Grower string `json:"grower"`
-	Mill   string `json:"mill"`
-	Before int64  `json:"before"` // paise; 0 = unknown
-	After  int64  `json:"after"`
+	Seq            int    `json:"seq"`
+	Ticket         string `json:"ticket"`
+	Grower         string `json:"grower"`
+	Mill           string `json:"mill"`
+	Before         int64  `json:"before"` // paise; 0 = unknown
+	After          int64  `json:"after"`
+	DueBefore      string `json:"dueBefore"`
+	DueAfter       string `json:"dueAfter"`
+	InterestBefore int64  `json:"interestBefore"` // paise, counted to asOf
+	InterestAfter  int64  `json:"interestAfter"`
 }
 
-// Amounts is the amount due on every active ticket under the current prices
-// (0 where unknown).
-func (r *Register) Amounts() map[int]int64 {
-	out := map[int]int64{}
-	deliveries, _ := r.Active()
-	for _, e := range deliveries {
-		b := r.Basis(e.Delivery.Mill, SeasonOf(e.Delivery.Date))
-		if b.Applied > 0 {
-			out[e.Seq] = Amount(e.Delivery.NetKg(), b.Applied)
-		} else {
-			out[e.Seq] = 0
+// lines is every active ticket as its account's statement shows it at asOf.
+func (r *Register) lines(asOf string) map[int]TicketLine {
+	out := map[int]TicketLine{}
+	for _, a := range r.Accounts() {
+		if st, err := r.Statement(a.Key, asOf); err == nil {
+			for _, t := range st.Tickets {
+				out[t.Seq] = t
+			}
 		}
 	}
 	return out
 }
 
-// Changes lists the tickets whose amount differs between two registers: used
-// to show, before a price or terms change is saved, which tickets it reprices.
-func Changes(before, after *Register) []Change {
-	a, b := before.Amounts(), after.Amounts()
+// Changes lists the tickets whose amount, due date or interest at asOf
+// differs between two registers: used to show, before a price, terms or law
+// change is saved, which tickets it moves.
+func Changes(before, after *Register, asOf string) []Change {
+	a, b := before.lines(asOf), after.lines(asOf)
 	deliveries, _ := after.Active()
 	out := []Change{}
 	for _, e := range deliveries {
-		if a[e.Seq] != b[e.Seq] {
-			out = append(out, Change{e.Seq, e.Delivery.Ticket, e.Delivery.Grower, e.Delivery.Mill, a[e.Seq], b[e.Seq]})
+		x, y := a[e.Seq], b[e.Seq]
+		if x.Amount != y.Amount || x.DueBy != y.DueBy || x.Interest != y.Interest {
+			out = append(out, Change{e.Seq, e.Delivery.Ticket, e.Delivery.Grower, e.Delivery.Mill, x.Amount, y.Amount, x.DueBy, y.DueBy, x.Interest, y.Interest})
 		}
 	}
 	return out

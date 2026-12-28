@@ -128,15 +128,18 @@
   tabs.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-tab")); }); });
 
   /* ---------- statement ---------- */
+  // Each redraw takes a number; an answer that arrives after a newer request is dropped, so a
+  // quick change of date or tab can never leave two sets of rows on the page.
+  var drawn = { statement: 0, overdue: 0 };
   function drawStatement() {
-    var box = byId("statement"), key = byId("st-account").value;
+    var box = byId("statement"), key = byId("st-account").value, mine = ++drawn.statement;
     clear(box);
     byId("st-empty").hidden = !!key;
     byId("st-csv").hidden = !key;
     if (!key) return;
     var q = "?account=" + encodeURIComponent(key) + "&asof=" + encodeURIComponent(val("st-asof"));
     byId("st-csv").href = "/api/statement.csv" + q;
-    api("GET", "/api/statement" + q).then(function (st) { box.appendChild(sheet(st)); }).catch(fail);
+    api("GET", "/api/statement" + q).then(function (st) { if (mine !== drawn.statement) return; clear(box); box.appendChild(sheet(st)); }).catch(fail);
   }
 
   function sheet(st) {
@@ -151,7 +154,6 @@
     }
     var warn = st.warnings.slice();
     if (st.spellings.length > 1) warn.push("Counted as one grower, typed " + st.spellings.length + " ways: " + st.spellings.join(" · ") + ".");
-    st.lookAlikes.forEach(function (a) { warn.push("Look-alike account kept separate: " + accountLabel(a) + ". If it is the same grower, correct its entries so they match."); });
     if (warn.length) { var w = el("div", "warnings"); w.appendChild(el("strong", "", "Read before relying on these figures")); w.appendChild(list(warn)); s.appendChild(w); }
 
     var t = st.totals, c = el("div", "counts");
@@ -171,10 +173,10 @@
       })));
 
     s.appendChild(el("h4", "", "Supply tickets"));
-    s.appendChild(table([["Ticket"], ["Delivered"], ["Net kg", 1], ["₹/qtl", 1], ["Amount", 1], ["Due by"], ["Paid", 1], ["Unpaid", 1], ["Days late", 1], ["Interest", 1], ["Status"]],
+    s.appendChild(table([["Ticket"], ["Delivered"], ["Net kg", 1], ["₹/qtl", 1], ["Amount ₹", 1], ["Due by"], ["Paid ₹", 1], ["Unpaid ₹", 1], ["Days late", 1], ["Interest ₹", 1], ["Status"]],
       st.tickets.map(function (k) {
         var tk = el("span", "", k.ticket);
-        var sub = (k.permit ? "permit " + k.permit + " · " : "") + (k.variety || "") + (k.supersedes ? " · corrects entry " + k.supersedes : "");
+        var sub = [k.permit ? "permit " + k.permit : "", k.variety || "", k.supersedes ? "corrects entry " + k.supersedes : ""].filter(Boolean).join(" · ");
         if (sub) tk.appendChild(el("span", "sub2", sub));
         var net = el("span", "", kg(k.netKg));
         net.appendChild(el("span", "sub2", kg(k.grossKg) + " − " + kg(k.tareKg)));
@@ -187,12 +189,12 @@
 
     s.appendChild(el("h4", "", "Payments received"));
     if (!st.payments.length) s.appendChild(el("p", "empty", "No payments recorded up to this date."));
-    else s.appendChild(table([["Date"], ["Amount", 1], ["For"], ["Reference"], ["Set against"]],
+    else s.appendChild(table([["Date"], ["Amount ₹", 1], ["For"], ["Reference"], ["Set against"]],
       st.payments.map(function (p) {
         var parts = p.allocs.map(function (a) { return "ticket " + a.ticket + " " + rs(a.amount) + (a.daysLate ? " (" + a.daysLate + " days late)" : " (on time)"); });
         if (p.unapplied) parts.push(rs(p.unapplied) + " held as credit");
         if (p.for === "interest") parts = ["interest"];
-        return [p.date, plain(p.amount), p.for === "interest" ? "interest" : "cane price", p.reference + (p.note ? " · " + p.note : ""), parts.join("; ")];
+        return [p.date, plain(p.amount), p.for === "interest" ? "interest" : "cane price", [p.reference || "", p.note || ""].filter(Boolean).join(" · "), parts.join("; ")];
       })));
 
     s.appendChild(el("h4", "", "Totals"));
@@ -213,22 +215,30 @@
   byId("st-print").addEventListener("click", function () { window.print(); });
 
   /* ---------- overdue ---------- */
+  // A payment typed under a look-alike account is not set against this ticket: say so beside it.
+  function lookAlike(r) {
+    var n = el("span", "", accountLabel(r.account));
+    (r.lookAlikes || []).forEach(function (a) { n.appendChild(el("span", "sub2 warntext", "Look-alike account " + accountLabel(a) + " is counted apart: a payment recorded there is not set against this ticket.")); });
+    return n;
+  }
   function drawOverdue() {
-    var box = byId("overdue"); clear(box);
+    var box = byId("overdue"), mine = ++drawn.overdue; clear(box);
     api("GET", "/api/overdue?asof=" + encodeURIComponent(val("ov-asof"))).then(function (o) {
+      if (mine !== drawn.overdue) return;
+      clear(box);
       if (!o.tickets) { box.appendChild(el("p", "empty", "No deliveries recorded, so there is nothing to judge. This is not a finding that the mill has paid.")); return; }
       var judged = o.rows.filter(function (r) { return !r.unjudged; }), unj = o.rows.filter(function (r) { return r.unjudged; });
       if (unj.length) {
         box.appendChild(el("p", "stamp", unj.length + " ticket(s) past their payment date have no price, so the tool cannot tell whether they are paid. Add the mill's recovery or the season figures under Prices & terms."));
-        box.appendChild(table([["Account"], ["Ticket"], ["Delivered"], ["Due by"]], unj.map(function (r) { return [accountLabel(r.account), r.ticket.ticket, r.ticket.date, r.ticket.dueBy]; })));
+        box.appendChild(table([["Account"], ["Ticket"], ["Delivered"], ["Due by"]], unj.map(function (r) { return [lookAlike(r), r.ticket.ticket, r.ticket.date, r.ticket.dueBy]; })));
       }
       if (!judged.length) {
         box.appendChild(el("p", "empty", "Of the " + o.tickets + " ticket(s) recorded, none with a known price is unpaid past its payment date as of " + o.asOf + ". That holds only for the deliveries and payments in this register."));
         return;
       }
-      box.appendChild(table([["Account"], ["Ticket"], ["Delivered"], ["Due by"], ["Unpaid", 1], ["Days late", 1], ["Interest so far", 1], ["Figures"]],
+      box.appendChild(table([["Account"], ["Ticket"], ["Delivered"], ["Due by"], ["Unpaid ₹", 1], ["Days late", 1], ["Interest so far ₹", 1], ["Figures"]],
         judged.map(function (r) {
-          return [accountLabel(r.account), r.ticket.ticket, r.ticket.date, r.ticket.dueBy, plain(r.ticket.unpaid), r.ticket.daysLate, plain(r.ticket.interest),
+          return [lookAlike(r), r.ticket.ticket, r.ticket.date, r.ticket.dueBy, plain(r.ticket.unpaid), r.ticket.daysLate, plain(r.ticket.interest),
             r.draft ? badge("DRAFT", "warn") : badge("checked", "ok")];
         })));
     }).catch(fail);
@@ -334,10 +344,11 @@
   }
   function drawChanges(box, changes) {
     clear(box);
-    if (!changes.length) { box.appendChild(el("p", "note", "This changes the amount due on no ticket now in the register.")); return; }
-    box.appendChild(el("p", "note", "Saving this reprices " + changes.length + " ticket(s). Payments and interest move with them:"));
-    box.appendChild(table([["Ticket"], ["Grower"], ["Mill"], ["Now", 1], ["After", 1]], changes.map(function (c) {
-      return [c.ticket, c.grower, c.mill, c.before ? plain(c.before) : "unknown", c.after ? plain(c.after) : "unknown"];
+    if (!changes.length) { box.appendChild(el("p", "note", "This changes the amount, due date or interest of no ticket now in the register.")); return; }
+    box.appendChild(el("p", "note", "Saving this changes " + changes.length + " ticket(s), counted to today:"));
+    box.appendChild(table([["Ticket"], ["Grower"], ["Mill"], ["Amount now ₹", 1], ["Amount after ₹", 1], ["Due by now"], ["Due by after"], ["Interest now ₹", 1], ["Interest after ₹", 1]], changes.map(function (c) {
+      return [c.ticket, c.grower, c.mill, c.before ? plain(c.before) : "unknown", c.after ? plain(c.after) : "unknown", c.dueBefore, c.dueAfter,
+        plain(c.interestBefore), plain(c.interestAfter)];
     })));
   }
   function wire(formId, previewId, path, body, changesId, done) {

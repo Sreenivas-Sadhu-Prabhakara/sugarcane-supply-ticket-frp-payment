@@ -44,7 +44,7 @@
       <li><strong>Payments.</strong> Each payment from the mill, or amount it set off for you, is set against the oldest unpaid ticket first. Of all the ways of matching, that gives the lowest interest, so the figure you claim is the cautious one. Money paid before the cane arrives is held as credit and used on the delivery date.</li>
       <li><strong>Overdue and interest.</strong> Every ticket unpaid after its 14 days, with the days late and the interest at 15% a year. A ticket paid late but in full still shows the interest that fell due on it.</li>
       <li><strong>A grower against mill statement</strong> as of any date: the price basis per season, every ticket, every payment and what it was set against, and the totals. Print it, or download it as CSV.</li>
-      <li><strong>An append-only register.</strong> Nothing is edited or deleted. A correction is a new entry that supersedes the old one, with a reason; a withdrawal voids it, with a reason. A change to a season’s figures or a mill’s recovery is an entry too, and before you save it the tool lists every ticket it would reprice.</li>
+      <li><strong>An append-only register.</strong> Nothing is edited or deleted. A correction is a new entry that supersedes the old one, with a reason; a withdrawal voids it, with a reason. A change to a season’s figures, a mill’s recovery or the payment period and interest rate is an entry too, and before you save it the tool lists every ticket whose amount, due date or interest it would move.</li>
     </ul>
 
     <h2>Worked example</h2>
@@ -70,7 +70,7 @@ Interest due                                          ₹410.33</pre>
       <thead><tr><th>Rule</th><th>What the tool does</th></tr></thead>
       <tbody>
         <tr><td>Sugarcane (Control) Order, 1966, clause 3(1) and 3(2): the minimum price, which no one may buy cane below</td><td>Works out the FRP for the season and the mill’s recovery. A State or agreed price is used only where it is higher.</td></tr>
-        <tr><td>FRP for 2026-27: ₹365 a quintal at 10.25% recovery, ₹3.56 for each 0.1 point, ₹338.30 below 9.5% (Cabinet decision, 5 May 2026)</td><td>Built in, marked unconfirmed until you check it. Editable. Check current rules.</td></tr>
+        <tr><td>FRP for 2026-27: ₹365 a quintal at 10.25% recovery, ₹3.56 for each 0.1 point, ₹338.30 below 9.5% (Cabinet decision as reported on 5 May 2026)</td><td>Built in, marked unconfirmed until you check it. Editable. Check current rules.</td></tr>
         <tr><td>FRP for 2025-26: ₹355 at 10.25%, ₹3.46 for each 0.1 point, ₹329.05 below 9.5%</td><td>Built in, marked unconfirmed. Editable. Check current rules.</td></tr>
         <tr><td>Clause 3(3): pay within fourteen days of delivery, unless a written agreement says otherwise</td><td>Due date = delivery date + 14 days. You record for each mill whether there is a written agreement; the statement tells you to read the dates against it if there is one, or if you have not said.</td></tr>
         <tr><td>Clause 3(3-A): interest at 15% a year for the period of delay beyond 14 days</td><td>Interest on each amount for each day it was late, on 365 days a year, rounded to the paisa ticket by ticket. Editable if the Order is replaced.</td></tr>

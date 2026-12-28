@@ -128,9 +128,18 @@ func (r *Register) Check() error {
 		if v, known := ok[e.Kind]; !known || !v {
 			return fmt.Errorf("entry %d of the data file is damaged (kind %q)", e.Seq, e.Kind)
 		}
+		// The date and weight arithmetic trusts these; a hand-damaged value would give a nonsense due date or a negative amount.
+		if d := e.Delivery; e.Kind == KindDelivery && (!isDate(d.Date) || d.TareKg <= 0 || d.GrossKg <= d.TareKg || d.GrossKg > MaxKg) {
+			return fmt.Errorf("entry %d of the data file is damaged (delivery date %q, gross %d kg, tare %d kg)", e.Seq, d.Date, d.GrossKg, d.TareKg)
+		}
+		if p := e.Payment; e.Kind == KindPayment && (!isDate(p.Date) || p.Amount <= 0 || p.Amount > MaxAmount || (p.For != ForPrice && p.For != ForInterest)) {
+			return fmt.Errorf("entry %d of the data file is damaged (payment date %q, amount %d paise, for %q)", e.Seq, p.Date, p.Amount, p.For)
+		}
 	}
 	return nil
 }
+
+func isDate(s string) bool { d, err := ParseDate(s); return err == nil && d == s }
 
 // ---------- states ----------
 

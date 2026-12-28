@@ -38,6 +38,7 @@ table.list th, table.list td { text-align: left; padding: 7px 5px; border-bottom
 table.list th { font-size: .74rem; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 table.list td.num, table.list th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 table.list td .sub2 { display: block; font-size: .76rem; color: var(--ink-3); }
+table.list td .sub2.warntext { color: var(--warn); font-weight: 600; }
 table.list tr.gone td { color: var(--ink-3); }
 table.list tr.gone td:first-child { text-decoration: line-through; }
 table.list tr.total td { font-weight: 700; border-top: 2px solid var(--line-2); }
