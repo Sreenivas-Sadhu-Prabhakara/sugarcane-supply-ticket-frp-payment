@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Sugarcane Supply-Ticket &amp; FRP Payment Tracker · Open MSME</title>
+<meta name="description" content="A free, offline tracker for cane growers and village cane-supply secretaries: record each supply ticket and mill payment, price it at the FRP or a higher State price, and see which supplies are unpaid past the 14 days of the Sugarcane (Control) Order, 1966 with the 15% interest then due.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Cane FRP Tracker <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Agriculture · India</p>
+    <h1>Sugarcane supply tickets and FRP payments</h1>
+    <p class="lede">A grower delivers cane all season, a truck at a time, and the mill pays when it pays. Checking each weighment slip, the mill’s running account and whether the Fair and Remunerative Price came inside the 14-day legal window is near impossible on paper, so the interest the law gives on late payment goes unclaimed. This tool keeps the whole account and works it out.</p>
+    <div class="who">
+      <span class="pill">Cane growers · village cane-supply secretaries</span>
+      <span class="pill reg">Sugarcane (Control) Order, 1966 · cl. 3(1)–3(3-A)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>Supply tickets.</strong> Each delivery from its weighment slip: mill, grower, supply permit, ticket number, date of delivery, gross and tare in kilograms, variety, vehicle. Net weight is gross minus tare, never typed. If you also enter the net the mill printed, any difference is flagged in kilograms and rupees as a query for the mill. The same ticket number at the same mill is refused, however it is spelled.</li>
+      <li><strong>The price.</strong> Each ticket takes the price of the sugar season (1 October to 30 September) its delivery date falls in: the FRP worked out from the season’s figures and the mill’s sugar recovery, or a State Advised Price or agreed price you enter where it is higher.</li>
+      <li><strong>Payments.</strong> Each payment from the mill, or amount it set off for you, is set against the oldest unpaid ticket first. Of all the ways of matching, that gives the lowest interest, so the figure you claim is the cautious one. Money paid before the cane arrives is held as credit and used on the delivery date.</li>
+      <li><strong>Overdue and interest.</strong> Every ticket unpaid after its 14 days, with the days late and the interest at 15% a year. A ticket paid late but in full still shows the interest that fell due on it.</li>
+      <li><strong>A grower against mill statement</strong> as of any date: the price basis per season, every ticket, every payment and what it was set against, and the totals. Print it, or download it as CSV.</li>
+      <li><strong>An append-only register.</strong> Nothing is edited or deleted. A correction is a new entry that supersedes the old one, with a reason; a withdrawal voids it, with a reason. A change to a season’s figures or a mill’s recovery is an entry too, and before you save it the tool lists every ticket it would reprice.</li>
+    </ul>
+
+    <h2>Worked example</h2>
+    <p><strong>The names and numbers below are made up</strong> to show the arithmetic. They are the figures the tool’s own tests check.</p>
+    <p>A mill’s FRP for 2026-27 is fixed on a sugar recovery of 10.47%. That is 2.2 steps of 0.1 above the 10.25% base, so the price is ₹365 + 2.2 × ₹3.56 = ₹372.832, which rounds to <strong>₹372.83 a quintal</strong>.</p>
+    <pre tabindex="0">Ticket   Delivered    Gross − Tare = Net     Amount         Due by
+T-101    2 Nov 2026   12,480 − 4,030 = 8,450 kg   84.50 qtl × 372.83 = ₹31,504.14   16 Nov
+T-117   10 Nov 2026   11,960 − 3,990 = 7,970 kg   79.70 qtl × 372.83 = ₹29,714.55   24 Nov
+
+Payments   20 Nov ₹20,000 → T-101 (4 days late)
+            5 Dec ₹25,000 → T-101 ₹11,504.14 (19 days late), T-117 ₹13,495.86 (11 days late)</pre>
+    <p>As of 28 December, T-117 still has <strong>₹16,218.69 unpaid, 34 days late</strong>. The interest at 15% a year, on 365 days:</p>
+    <pre tabindex="0">T-101  (20,000.00 × 4 + 11,504.14 × 19) × 15% ÷ 365  = ₹122.70
+T-117  (13,495.86 × 11 + 16,218.69 × 34) × 15% ÷ 365 = ₹287.63
+Interest due                                          ₹410.33</pre>
+    <p>The statement is stamped <strong>DRAFT</strong> until you confirm the season’s FRP figures against the notification yourself.</p>
+
+    <h2>Who it’s for</h2>
+    <p>Cane growers in <strong>India</strong> who sell to a sugar factory, and the village cane-supply secretaries and cane growers’ societies who keep accounts for many growers. One account is one grower at one mill. A grower code keeps two growers with the same name apart, and accounts whose names nearly match are shown side by side so a typing slip cannot hide a payment.</p>
+
+    <h2>The rules it implements</h2>
+    <table class="breakdown">
+      <thead><tr><th>Rule</th><th>What the tool does</th></tr></thead>
+      <tbody>
+        <tr><td>Sugarcane (Control) Order, 1966, clause 3(1) and 3(2): the minimum price, which no one may buy cane below</td><td>Works out the FRP for the season and the mill’s recovery. A State or agreed price is used only where it is higher.</td></tr>
+        <tr><td>FRP for 2026-27: ₹365 a quintal at 10.25% recovery, ₹3.56 for each 0.1 point, ₹338.30 below 9.5% (Cabinet decision, 5 May 2026)</td><td>Built in, marked unconfirmed until you check it. Editable. Check current rules.</td></tr>
+        <tr><td>FRP for 2025-26: ₹355 at 10.25%, ₹3.46 for each 0.1 point, ₹329.05 below 9.5%</td><td>Built in, marked unconfirmed. Editable. Check current rules.</td></tr>
+        <tr><td>Clause 3(3): pay within fourteen days of delivery, unless a written agreement says otherwise</td><td>Due date = delivery date + 14 days. You record for each mill whether there is a written agreement; the statement tells you to read the dates against it if there is one, or if you have not said.</td></tr>
+        <tr><td>Clause 3(3-A): interest at 15% a year for the period of delay beyond 14 days</td><td>Interest on each amount for each day it was late, on 365 days a year, rounded to the paisa ticket by ticket. Editable if the Order is replaced.</td></tr>
+        <tr><td>State Advised Prices</td><td>Not built in and not checked. Enter yours from the State notification.</td></tr>
+      </tbody>
+    </table>
+    <p>A draft Sugarcane (Control) Order, 2026 was open for comment until 20 May 2026 and is reported to keep the same 14 days and 15%. No final version had been found when this tool was built. If it is notified, the payment period and rate can be changed in the tool, and the Order’s name in one source file.</p>
+
+    <p>Related Open MSME tools: the <a href="https://sreenivas-sadhu-prabhakara.github.io/weighbridge-slip-digitizer/">Weighbridge Slip Digitizer</a> for reading slips, and the <a href="https://sreenivas-sadhu-prabhakara.github.io/fpo-pooling-split-payment-ledger/">FPO Pooling &amp; Split-Payment Ledger</a> for splitting a pooled payment among members.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre tabindex="0">git clone https://github.com/Sreenivas-Sadhu-Prabhakara/sugarcane-supply-ticket-frp-payment
+cd sugarcane-supply-ticket-frp-payment
+go build -o sugarcane-supply-ticket-frp-payment .
+./sugarcane-supply-ticket-frp-payment
+
+# choose a different port or data file
+./sugarcane-supply-ticket-frp-payment -addr 127.0.0.1:8640 -data ~/cane-register.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. Start under <strong>Prices &amp; terms</strong>: enter your mill’s sugar recovery for the season, and check the season’s FRP figures against the notification. Then add deliveries from the slips and payments from the bank passbook.</p>
+
+    <h2>What it stores</h2>
+    <p>One JSON file at the path given by <code>-data</code>, shown when the tool starts. Only your own user account on the computer can read it. It is written atomically, so an interrupted save cannot damage what you had, and an empty, cut-off or reordered file is refused rather than opened as an empty register. Back it up by copying that file. The register is append-only inside the tool, but it is <strong>not tamper-evident</strong>: anyone who can open the file can change it. Money is held as whole paise and weight as whole kilograms. Nothing leaves your machine. There is no account, no telemetry and no connection to any mill, bank or government system.</p>
+
+    <div class="note">
+      <p><strong>What it does not do.</strong> It does not file a claim, a complaint or anything else with a cane commissioner or a court. It does not read the mill’s records, so it knows only what you enter. It does not know your State’s price, your mill’s recovery or whether your agreement changes the 14 days. It does not work out harvesting and transport charges or other deductions. Record what the mill actually set off, as a payment. It does not pass interest through a society’s rules. The interest it shows is what the Order’s clause gives on your figures, not an amount the mill has accepted.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

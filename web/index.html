@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Sugarcane Supply-Ticket &amp; FRP Payment Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Cane FRP Tracker <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Agriculture · India</p>
+    <h1>Sugarcane supply tickets and FRP payments</h1>
+    <p class="lede">Record each cane delivery from its weighment slip and each payment from the mill. The tool prices every ticket at the FRP (or a higher State or agreed price), sets payments against the oldest ticket first, and shows which supplies are unpaid past 14 days with the interest then due.</p>
+    <div class="who">
+      <span class="pill">Cane growers · village cane-supply secretaries</span>
+      <span class="pill reg">Sugarcane (Control) Order, 1966 · cl. 3(3), 3(3-A)</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="statement" aria-pressed="true">Statement</button>
+    <button type="button" data-tab="overdue" aria-pressed="false">Overdue</button>
+    <button type="button" data-tab="delivery" aria-pressed="false">Add a delivery</button>
+    <button type="button" data-tab="payment" aria-pressed="false">Add a payment</button>
+    <button type="button" data-tab="prices" aria-pressed="false">Prices &amp; terms</button>
+    <button type="button" data-tab="register" aria-pressed="false">Register</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── statement ───────── -->
+  <section class="card panel" id="panel-statement">
+    <h2>Grower against mill statement</h2>
+    <div class="grid4 noprint">
+      <div class="field span2"><label for="st-account">Account <span class="hint">grower at mill</span></label><select id="st-account"></select></div>
+      <div class="field"><label for="st-asof">As of</label><input type="date" id="st-asof"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="st-print">Print</button>
+        <a class="btn ghost" id="st-csv" href="#" download>CSV</a>
+      </div>
+    </div>
+    <div id="statement"></div>
+    <p class="empty" id="st-empty" hidden>No deliveries or payments yet. Start under “Prices &amp; terms” with your mill’s sugar recovery for the season, then add a delivery from the weighment slip.</p>
+  </section>
+
+  <!-- ───────── overdue ───────── -->
+  <section class="card panel" id="panel-overdue" hidden>
+    <h2>Supplies unpaid past the payment date</h2>
+    <div class="field narrow"><label for="ov-asof">As of</label><input type="date" id="ov-asof"></div>
+    <div id="overdue"></div>
+    <p class="note">This lists only what is in this register. A delivery you have not added cannot appear here, and a ticket with no price is listed separately because the tool cannot tell whether it has been paid.</p>
+  </section>
+
+  <!-- ───────── delivery ───────── -->
+  <section class="card panel" id="panel-delivery" hidden>
+    <h2 id="d-title">Add a delivery from the weighment slip</h2>
+    <p class="note" id="d-correcting" hidden></p>
+    <form id="form-delivery" class="grid4" novalidate>
+      <div class="field span2"><label for="d-mill">Mill</label><input type="text" id="d-mill" list="mills" maxlength="80" placeholder="Name of the sugar factory" required></div>
+      <div class="field"><label for="d-grower">Grower</label><input type="text" id="d-grower" list="growers" maxlength="80" required></div>
+      <div class="field"><label for="d-code">Grower code <span class="hint">if the mill gives one</span></label><input type="text" id="d-code" maxlength="30"></div>
+      <div class="field"><label for="d-permit">Supply permit no.</label><input type="text" id="d-permit" maxlength="40"></div>
+      <div class="field"><label for="d-ticket">Ticket / slip no.</label><input type="text" id="d-ticket" maxlength="40" required></div>
+      <div class="field"><label for="d-date">Date of delivery</label><input type="date" id="d-date" required></div>
+      <div class="field"><label for="d-variety">Variety</label><input type="text" id="d-variety" maxlength="40" placeholder="as on the slip"></div>
+      <div class="field"><label for="d-gross">Gross <span class="hint">kg, loaded vehicle</span></label><input type="text" id="d-gross" inputmode="numeric" required></div>
+      <div class="field"><label for="d-tare">Tare <span class="hint">kg, empty vehicle</span></label><input type="text" id="d-tare" inputmode="numeric" required></div>
+      <div class="field"><label for="d-slipnet">Net printed on slip <span class="hint">kg, optional, to check</span></label><input type="text" id="d-slipnet" inputmode="numeric"></div>
+      <div class="field"><label for="d-vehicle">Vehicle</label><input type="text" id="d-vehicle" maxlength="30"></div>
+      <div class="field span2"><label for="d-note">Note</label><input type="text" id="d-note" maxlength="200"></div>
+      <div class="field span2" id="d-reason-field" hidden><label for="d-reason">Why it is being corrected</label><input type="text" id="d-reason" maxlength="200"></div>
+      <p class="span4 netline" id="d-net" aria-live="polite">Net weight = gross − tare.</p>
+      <div class="btnrow span4">
+        <button class="btn primary" type="submit" id="d-submit">Add delivery</button>
+        <button class="btn ghost" type="button" id="d-cancel" hidden>Cancel the correction</button>
+      </div>
+    </form>
+    <datalist id="mills"></datalist><datalist id="growers"></datalist>
+    <p class="note">Net weight is never typed: it is gross minus tare. A ticket number already on the register for the same mill is refused, so a slip cannot be counted twice. The date of delivery is the date the 14 days run from; the time you typed it in is kept separately.</p>
+  </section>
+
+  <!-- ───────── payment ───────── -->
+  <section class="card panel" id="panel-payment" hidden>
+    <h2 id="p-title">Add a payment from the mill</h2>
+    <p class="note" id="p-correcting" hidden></p>
+    <form id="form-payment" class="grid4" novalidate>
+      <div class="field span2"><label for="p-mill">Mill</label><input type="text" id="p-mill" list="mills" maxlength="80" required></div>
+      <div class="field"><label for="p-grower">Grower</label><input type="text" id="p-grower" list="growers" maxlength="80" required></div>
+      <div class="field"><label for="p-code">Grower code</label><input type="text" id="p-code" maxlength="30"></div>
+      <div class="field"><label for="p-date">Date received <span class="hint">credited to the bank</span></label><input type="date" id="p-date" required></div>
+      <div class="field"><label for="p-amount">Amount <span class="hint">₹</span></label><input type="text" id="p-amount" inputmode="decimal" required></div>
+      <div class="field"><label for="p-for">Paid for</label>
+        <select id="p-for">
+          <option value="price">Cane price (or a deduction the mill set off for you)</option>
+          <option value="interest">Interest on late payment</option>
+        </select>
+      </div>
+      <div class="field"><label for="p-ref">Reference <span class="hint">UTR, cheque</span></label><input type="text" id="p-ref" maxlength="60"></div>
+      <div class="field span2"><label for="p-note">Note</label><input type="text" id="p-note" maxlength="200" placeholder="e.g. harvesting and transport set off by the mill"></div>
+      <div class="field span2" id="p-reason-field" hidden><label for="p-reason">Why it is being corrected</label><input type="text" id="p-reason" maxlength="200"></div>
+      <div class="btnrow span4">
+        <button class="btn primary" type="submit" id="p-submit">Add payment</button>
+        <button class="btn ghost" type="button" id="p-cancel" hidden>Cancel the correction</button>
+      </div>
+    </form>
+    <p class="note">A payment for cane price is set against the oldest unpaid ticket first. Of all the ways of matching, this gives the lowest interest, so the claim shown is the cautious one; if your mill matches payments to particular tickets, its figures can differ. An amount the mill set off for you (a loan recovery, harvesting and transport) counts as paid on the date it was set off.</p>
+  </section>
+
+  <!-- ───────── prices & terms ───────── -->
+  <section class="card panel" id="panel-prices" hidden>
+    <h2>Fair and Remunerative Price, by season</h2>
+    <p class="hint">A sugar season runs from 1 October to 30 September. Each ticket takes the price of the season its delivery date falls in. FRP = base price ± step for each 0.1 point of the mill’s recovery away from the base recovery (a part of 0.1 counted pro rata, rounded to the paisa), and the floor price below the floor recovery.</p>
+    <div id="prices"></div>
+
+    <h3 class="sub" id="pr-title">Set or confirm a season’s figures</h3>
+    <form id="form-price" class="grid4" novalidate>
+      <div class="field"><label for="pr-season">Season</label><input type="text" id="pr-season" placeholder="e.g. 2026-27" maxlength="7" required></div>
+      <div class="field"><label for="pr-base">Base price <span class="hint">₹/qtl</span></label><input type="text" id="pr-base" inputmode="decimal" required></div>
+      <div class="field"><label for="pr-baserec">Base recovery <span class="hint">%</span></label><input type="text" id="pr-baserec" inputmode="decimal" required></div>
+      <div class="field"><label for="pr-step">Step per 0.1 point <span class="hint">₹/qtl</span></label><input type="text" id="pr-step" inputmode="decimal" required></div>
+      <div class="field"><label for="pr-floorrec">Floor below recovery <span class="hint">%</span></label><input type="text" id="pr-floorrec" inputmode="decimal" required></div>
+      <div class="field"><label for="pr-floor">Floor price <span class="hint">₹/qtl</span></label><input type="text" id="pr-floor" inputmode="decimal" required></div>
+      <div class="field span2"><label for="pr-source">Source <span class="hint">the notification or release you checked</span></label><input type="text" id="pr-source" maxlength="400" required></div>
+      <div class="field span4 check"><input type="checkbox" id="pr-confirmed"><label for="pr-confirmed">I have checked these figures against the notification. Statements that use this season stop being marked DRAFT.</label></div>
+      <div class="btnrow span4">
+        <button class="btn ghost" type="button" id="pr-preview">Show what this changes</button>
+        <button class="btn primary" type="submit">Save season figures</button>
+      </div>
+    </form>
+    <div id="pr-changes"></div>
+
+    <h2 class="sub">A mill’s recovery and price for a season</h2>
+    <form id="form-terms" class="grid4" novalidate>
+      <div class="field span2"><label for="t-mill">Mill</label><input type="text" id="t-mill" list="mills" maxlength="80" required></div>
+      <div class="field"><label for="t-season">Season</label><input type="text" id="t-season" placeholder="e.g. 2026-27" maxlength="7" required></div>
+      <div class="field"><label for="t-recovery">Sugar recovery <span class="hint">%</span></label><input type="text" id="t-recovery" inputmode="decimal"></div>
+      <div class="field"><label for="t-higher">Higher price <span class="hint">₹/qtl, optional</span></label><input type="text" id="t-higher" inputmode="decimal"></div>
+      <div class="field"><label for="t-basis">What the higher price is</label><input type="text" id="t-basis" maxlength="120" placeholder="State Advised Price, or written agreement"></div>
+      <div class="field span2"><label for="t-agreement">Written agreement on payment with this mill?</label>
+        <select id="t-agreement">
+          <option value="unknown">Not known</option>
+          <option value="none">No written agreement</option>
+          <option value="written">Yes, there is a written agreement</option>
+        </select>
+      </div>
+      <div class="btnrow span4">
+        <button class="btn ghost" type="button" id="t-preview">Show what this changes</button>
+        <button class="btn primary" type="submit">Save mill terms</button>
+      </div>
+    </form>
+    <div id="t-changes"></div>
+    <div id="terms"></div>
+    <p class="note">The State Advised Prices (Uttar Pradesh, Punjab, Haryana and others) were not checked for this tool. Enter yours from the State notification; the tool uses it only where it is higher than the FRP, because the Order forbids buying cane below the FRP. The sugar recovery is the figure the mill’s FRP is fixed on: ask the mill or the cane commissioner’s office for it.</p>
+
+    <h2 class="sub">Payment period and interest</h2>
+    <div id="law"></div>
+    <form id="form-law" class="grid4" novalidate>
+      <div class="field"><label for="l-days">Payment period <span class="hint">days</span></label><input type="number" id="l-days" min="1" max="365" step="1" required></div>
+      <div class="field"><label for="l-rate">Interest <span class="hint">% a year</span></label><input type="text" id="l-rate" inputmode="decimal" required></div>
+      <div class="field span2"><label for="l-reason">Why they change</label><input type="text" id="l-reason" maxlength="200" placeholder="e.g. Sugarcane (Control) Order, 2026 notified" required></div>
+      <div class="btnrow span4"><button class="btn ghost" type="button" id="l-preview">Show what this changes</button><button class="btn primary" type="submit">Save</button></div>
+    </form>
+    <div id="l-changes"></div>
+  </section>
+
+  <!-- ───────── register ───────── -->
+  <section class="card panel" id="panel-register" hidden>
+    <h2>The register, every entry in the order it was typed</h2>
+    <p class="hint">Nothing here is ever edited or deleted. A correction is a new entry that supersedes the old one; a withdrawal is a new entry that voids it, with a reason. Price and terms changes are entries too, so you can see when a figure changed. The register is kept in order, but it is not tamper-evident: anyone who can open the data file can change it.</p>
+    <div id="register"></div>
+    <p class="empty" id="reg-empty" hidden>The register is empty.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. Free and open source (MIT). Nothing leaves this machine.</span>
+    <span>It is a record-keeping aid, not legal advice; figures marked DRAFT are not checked.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

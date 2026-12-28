@@ -1,0 +1,100 @@
+/* Sugarcane FRP tracker: the few components the shared kit does not carry,
+   built from its tokens so light and dark both work. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h2.sub, .panel h3.sub { margin: 28px 0 8px; font-size: 1rem; }
+.panel p.hint, .panel .hint { font-size: .82rem; color: var(--ink-3); font-weight: 400; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+.empty { font-size: .9rem; color: var(--ink-3); }
+
+input[type=date] { width: 100%; font: inherit; font-size: .95rem; padding: 10px 12px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+input[type=date]:focus { outline: 2px solid var(--tool); outline-offset: 1px; border-color: var(--tool); }
+a.btn { display: inline-block; text-decoration: none; color: var(--ink); }
+
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; align-items: end; }
+.grid4 .span2 { grid-column: span 2; }
+.grid4 .span4 { grid-column: 1 / -1; }
+.grid4 .btnrow { margin-top: 2px; margin-bottom: 14px; }
+.field.narrow { max-width: 220px; }
+.field.check { display: flex; gap: 10px; align-items: flex-start; }
+.field.check input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--tool); }
+.field.check label { font-weight: 400; font-size: .88rem; color: var(--ink-2); }
+.netline { font-family: var(--mono); font-size: .9rem; color: var(--ink-2); margin: 0 0 8px; }
+@media (max-width: 720px) {
+  .grid4 { grid-template-columns: 1fr 1fr; }
+  .grid4 .span2, .grid4 .span4 { grid-column: 1 / -1; }
+}
+
+/* tables: on a phone every row becomes a card with its labels, so no figure is cut off */
+.tablewrap { overflow-x: auto; }
+table.list { width: 100%; border-collapse: collapse; font-size: .86rem; }
+table.list th, table.list td { text-align: left; padding: 7px 5px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list th { font-size: .74rem; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+table.list td.num, table.list th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.list td .sub2 { display: block; font-size: .76rem; color: var(--ink-3); }
+table.list tr.gone td { color: var(--ink-3); }
+table.list tr.gone td:first-child { text-decoration: line-through; }
+table.list tr.total td { font-weight: 700; border-top: 2px solid var(--line-2); }
+table.list button { font: inherit; font-size: .78rem; cursor: pointer; padding: 5px 10px; border-radius: 7px; margin: 0 4px 4px 0;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+table.list button:hover { color: var(--ink); border-color: var(--ink-3); }
+@media (max-width: 720px) {
+  table.list thead { display: none; }
+  table.list, table.list tbody, table.list tr, table.list td { display: block; width: 100%; }
+  table.list tr { border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; margin: 0 0 10px; background: var(--surface); }
+  table.list td { border: none; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; text-align: right; }
+  table.list td.num { text-align: right; white-space: normal; }
+  table.list td::before { content: attr(data-label); color: var(--ink-3); font-size: .76rem; text-align: left; flex: none; max-width: 45%; font-family: var(--sans); }
+  table.list td:empty { display: none; }
+  table.list tr.total { background: var(--surface-2); }
+  /* a two-column line-and-amount table reads fine as it is */
+  table.list.kv tr { display: flex; justify-content: space-between; gap: 12px; border: none; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 6px 0; background: none; }
+  table.list.kv td { width: auto; display: block; text-align: left; }
+  table.list.kv td.num { text-align: right; }
+  table.list.kv td::before { content: none; }
+}
+
+.badge { display: inline-block; font-size: .74rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; }
+.badge.bad { color: var(--bad); border-color: var(--bad); }
+.badge.warn { color: var(--warn); border-color: var(--warn); }
+.badge.ok { color: var(--ok); border-color: var(--ok); }
+
+/* the statement sheet */
+.sheet { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin: 16px 0; background: var(--surface); }
+.sheet h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.sheet h4 { margin: 20px 0 6px; font-size: .92rem; }
+.sheet .meta { font-size: .82rem; color: var(--ink-3); margin: 0 0 12px; }
+.stamp { border: 2px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; font-size: .88rem; }
+.stamp strong { font-size: 1.05rem; letter-spacing: .08em; }
+.stamp ul, .warnings ul { margin: 6px 0 0; padding-left: 18px; }
+.warnings { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px;
+  font-size: .85rem; color: var(--ink-2); background: var(--surface-2); }
+
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.counts .c { flex: 1 1 150px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; border-left: 3px solid var(--tool); }
+.counts .c .n { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.bad { border-left-color: var(--bad); }
+.counts .c.bad .n { color: var(--bad); }
+
+@media print {
+  .hero, .tabs, .flash, .noprint, .foot, .panel > .note { display: none !important; }
+  .sheet { border: none; padding: 0; }
+}
+
+#data-file { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; }
+@media (max-width: 720px) { #data-file { display: none; } }
+
+/* A source URL is one long word: let it break rather than push the page sideways. */
+table.list td, .note, .hint, .warnings, .stamp { overflow-wrap: anywhere; }
+table.list td > span { min-width: 0; }
+.foot a { text-decoration: underline; text-underline-offset: 3px; }
+/* A figure is never broken mid-digit. */
+table.list td.num { overflow-wrap: normal; word-break: keep-all; }
+table.list.kv td.num { white-space: nowrap; }

@@ -1,0 +1,17 @@
+# the built binary
+/sugarcane-supply-ticket-frp-payment
+/sugarcane-supply-ticket-frp-payment.exe
+
+# the register: growers' deliveries and payments, never commit it
+*-data.json
+*-data.json.tmp-*
+*.csv
+
+# scratch
+.tmp/
+
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
