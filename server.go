@@ -47,6 +47,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodGet && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		// Another site's page cannot send JSON here without a preflight, so it cannot void or add entries.
+		writeError(w, http.StatusUnsupportedMediaType, errors.New("send application/json"))
+		return
+	}
 	s.mux.ServeHTTP(w, r)
 }
 

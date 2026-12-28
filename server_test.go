@@ -33,8 +33,12 @@ func do(t *testing.T, srv http.Handler, method, target string, body any) *httpte
 		raw, _ := json.Marshal(body)
 		reader = bytes.NewReader(raw)
 	}
+	req := httptest.NewRequest(method, target, reader)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	rec := httptest.NewRecorder()
-	srv.ServeHTTP(rec, httptest.NewRequest(method, target, reader))
+	srv.ServeHTTP(rec, req)
 	return rec
 }
 
@@ -123,5 +127,24 @@ func TestBadInputIsRefused(t *testing.T) {
 	}
 	if rec := do(t, srv, "GET", "/api/statement?account=nobody", nil); rec.Code != http.StatusBadRequest {
 		t.Errorf("an unknown account must be an error, not an empty statement: %d", rec.Code)
+	}
+}
+
+// Review: a page on another site could post text/plain JSON to the loopback
+// port (no preflight) and void deliveries or add payments.
+func TestCrossSiteWriteIsRefused(t *testing.T) {
+	srv := newTestServer(t)
+	seed(t, srv)
+	req := httptest.NewRequest("POST", "/api/void", strings.NewReader(`{"target":2,"reason":"x"}`))
+	req.Header.Set("Content-Type", "text/plain")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("a text/plain write must be refused, got %d", rec.Code)
+	}
+	var state stateResponse
+	_ = json.Unmarshal(do(t, srv, "GET", "/api/state", nil).Body.Bytes(), &state)
+	if len(state.Entries) != 5 {
+		t.Errorf("the refused write changed the register: %d entries", len(state.Entries))
 	}
 }
